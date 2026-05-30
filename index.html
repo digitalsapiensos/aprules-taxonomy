@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AP Rules Taxonomy · Diessa/Dexeus</title>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --surface2: #1a1a26;
+  --surface3: #22223a;
+  --border: #2a2a3a;
+  --text: #e4e4ef;
+  --text2: #9898b4;
+  --text3: #68688a;
+  --accent: #7c5cfc;
+  --accent2: #5b3cfc;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --blue: #3b82f6;
+  --cyan: #06b6d4;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --font: -apple-system, 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'SF Mono', 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+* { box-sizing:border-box; margin:0; padding:0 }
+body { font-family:var(--font); background:var(--bg); color:var(--text); height:100vh; display:flex; overflow:hidden }
+
+/* Sidebar */
+.sidebar {
+  width:280px; min-width:280px; background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex; flex-direction:column;
+  padding:20px 0;
+}
+.sidebar-header {
+  padding:0 20px 20px;
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:10px;
+}
+.sidebar-header .logo {
+  width:36px; height:36px; background:var(--accent); border-radius:8px;
+  display:flex; align-items:center; justify-content:center;
+  font-weight:700; font-size:16px; color:#fff;
+}
+.sidebar-header h1 { font-size:14px; font-weight:600; line-height:1.3 }
+.sidebar-header .sub { font-size:11px; color:var(--text2); font-weight:400 }
+
+.taxonomy-tree {
+  flex:1; overflow-y:auto; padding:12px 0;
+}
+.tree-item {
+  padding:6px 20px; cursor:pointer; display:flex; align-items:center;
+  gap:8px; font-size:13px; color:var(--text2);
+  transition: all .15s; border-left:2px solid transparent;
+  user-select:none;
+}
+.tree-item:hover { background:var(--surface2); color:var(--text) }
+.tree-item.active { background:var(--surface3); color:#fff; border-left-color:var(--accent) }
+.tree-item .count { margin-left:auto; font-size:11px; color:var(--text3); background:var(--surface3); padding:1px 7px; border-radius:10px }
+.tree-item.active .count { background:var(--accent); color:#fff }
+.tree-item .icon { font-size:14px; width:20px; text-align:center }
+.tree-parent { font-weight:500; color:var(--text) }
+.tree-child { padding-left:48px; font-size:12px }
+
+.sidebar-stats {
+  padding:16px 20px; border-top:1px solid var(--border);
+  display:flex; gap:12px; flex-wrap:wrap;
+}
+.stat { font-size:11px; color:var(--text3) }
+.stat b { display:block; font-size:18px; color:var(--text); font-weight:600 }
+
+/* Main */
+.main { flex:1; display:flex; flex-direction:column; overflow:hidden }
+
+.toolbar {
+  display:flex; align-items:center; gap:12px;
+  padding:16px 24px; border-bottom:1px solid var(--border);
+  background:var(--surface);
+}
+.toolbar input[type="search"] {
+  flex:1; background:var(--surface2); border:1px solid var(--border);
+  color:var(--text); padding:8px 14px; border-radius:var(--radius-sm);
+  font-size:13px; outline:none; max-width:320px;
+}
+.toolbar input[type="search"]:focus { border-color:var(--accent) }
+.toolbar select {
+  background:var(--surface2); border:1px solid var(--border);
+  color:var(--text); padding:8px 12px; border-radius:var(--radius-sm);
+  font-size:12px; outline:none; cursor:pointer;
+}
+.btn {
+  padding:7px 16px; border-radius:var(--radius-sm); font-size:12px;
+  font-weight:500; cursor:pointer; border:none; transition:all .15s;
+  display:flex; align-items:center; gap:6px;
+  font-family:var(--font);
+}
+.btn-primary { background:var(--accent); color:#fff }
+.btn-primary:hover { background:var(--accent2) }
+.btn-ghost { background:transparent; color:var(--text2); border:1px solid var(--border) }
+.btn-ghost:hover { background:var(--surface2); color:var(--text) }
+.btn-sm { padding:4px 10px; font-size:11px }
+.btn-icon { width:28px; height:28px; padding:0; justify-content:center; border-radius:6px }
+
+.table-wrap { flex:1; overflow-y:auto; padding:0 24px 24px }
+
+table { width:100%; border-collapse:collapse; font-size:13px }
+th {
+  text-align:left; padding:12px 12px; font-weight:500; font-size:11px;
+  color:var(--text3); text-transform:uppercase; letter-spacing:.5px;
+  border-bottom:1px solid var(--border); position:sticky; top:0;
+  background:var(--bg); z-index:1;
+}
+td { padding:10px 12px; border-bottom:1px solid var(--border); color:var(--text2); vertical-align:top }
+tr:hover td { background:var(--surface2) }
+tr { cursor:pointer }
+
+.tag {
+  display:inline-block; padding:2px 8px; border-radius:4px;
+  font-size:11px; font-weight:500;
+}
+.tag-crit { background:rgba(239,68,68,.15); color:var(--red) }
+.tag-high { background:rgba(245,158,11,.15); color:var(--amber) }
+.tag-med { background:rgba(59,130,246,.15); color:var(--blue) }
+.tag-low { background:rgba(152,152,180,.15); color:var(--text2) }
+.tag-status { font-size:10px; padding:3px 8px; border-radius:10px; text-transform:uppercase; letter-spacing:.5px }
+.tag-proposed { background:rgba(152,152,180,.12); color:var(--text2) }
+.tag-analysis { background:rgba(6,182,212,.12); color:var(--cyan) }
+.tag-approved { background:rgba(34,197,94,.12); color:var(--green) }
+.tag-implemented { background:rgba(124,92,252,.15); color:var(--accent) }
+.tag-deprecated { background:rgba(239,68,68,.1); color:var(--red) }
+
+.origin-pill {
+  display:inline-flex; align-items:center; gap:4px; font-size:11px;
+  background:var(--surface3); padding:2px 8px; border-radius:4px;
+  color:var(--text2);
+}
+
+.rule-title { color:var(--text); font-weight:500 }
+.rule-id { font-family:var(--mono); font-size:11px; color:var(--text3) }
+
+/* Modal */
+.modal-overlay {
+  display:none; position:fixed; inset:0; background:rgba(0,0,0,.7);
+  z-index:100; align-items:center; justify-content:center;
+}
+.modal-overlay.open { display:flex }
+.modal {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  width:720px; max-height:85vh; overflow-y:auto; padding:28px;
+}
+.modal h2 { font-size:18px; margin-bottom:24px }
+.form-group { margin-bottom:16px }
+.form-group label {
+  display:block; font-size:11px; font-weight:500; color:var(--text3);
+  text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px;
+}
+.form-group input, .form-group select, .form-group textarea {
+  width:100%; background:var(--surface2); border:1px solid var(--border);
+  color:var(--text); padding:8px 12px; border-radius:var(--radius-sm);
+  font-size:13px; font-family:var(--font); outline:none;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color:var(--accent) }
+.form-group textarea { resize:vertical; min-height:80px }
+.form-row { display:flex; gap:12px }
+.form-row .form-group { flex:1 }
+
+.modal-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:24px; padding-top:20px; border-top:1px solid var(--border) }
+
+.empty-state {
+  text-align:center; padding:60px 20px; color:var(--text3);
+}
+.empty-state .icon { font-size:48px; margin-bottom:16px }
+.empty-state h3 { color:var(--text); margin-bottom:8px }
+
+.rule-detail { }
+.rule-detail .section { margin-bottom:20px }
+.rule-detail .section h4 { font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px }
+.rule-detail .section p { font-size:13px; line-height:1.6; color:var(--text2) }
+.rule-detail .meta-row { display:flex; gap:24px; flex-wrap:wrap }
+.rule-detail .meta-item { font-size:12px }
+.rule-detail .meta-item strong { display:block; font-size:10px; color:var(--text3); text-transform:uppercase }
+
+/* Toast */
+.toast {
+  position:fixed; bottom:24px; right:24px; z-index:200;
+  background:var(--surface3); border:1px solid var(--border);
+  padding:12px 20px; border-radius:var(--radius-sm);
+  font-size:13px; animation:slideUp .3s ease;
+}
+@keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+/* Export */
+.dropdown { position:relative; display:inline-block }
+.dropdown-menu {
+  display:none; position:absolute; right:0; top:100%; margin-top:4px;
+  background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm);
+  min-width:160px; z-index:50; overflow:hidden;
+}
+.dropdown-menu.open { display:block }
+.dropdown-menu button {
+  display:block; width:100%; text-align:left; padding:8px 14px;
+  background:none; border:none; color:var(--text2); font-size:12px;
+  cursor:pointer; font-family:var(--font);
+}
+.dropdown-menu button:hover { background:var(--surface3); color:var(--text) }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">AP</div>
+    <div>
+      <h1>Reglas de Negocio</h1>
+      <div class="sub">Diessa · Dexeus · AP Platform</div>
+    </div>
+  </div>
+
+  <div class="taxonomy-tree" id="taxonomyTree"></div>
+
+  <div class="sidebar-stats">
+    <div class="stat"><b id="statTotal">0</b>reglas</div>
+    <div class="stat"><b id="statPendientes">0</b>pendientes</div>
+    <div class="stat"><b id="statCriticas">0</b>críticas</div>
+    <div class="stat"><b id="statOrigenes">0</b>orígenes</div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="toolbar">
+    <input type="search" id="searchInput" placeholder="Buscar reglas..."/>
+    <select id="filterStatus">
+      <option value="all">Todos estados</option>
+      <option value="propuesta">Propuesta</option>
+      <option value="en_analisis">En análisis</option>
+      <option value="aprobada">Aprobada</option>
+      <option value="implementada">Implementada</option>
+      <option value="deprecada">Deprecada</option>
+    </select>
+    <select id="filterPriority">
+      <option value="all">Todas prioridades</option>
+      <option value="critica">Crítica</option>
+      <option value="alta">Alta</option>
+      <option value="media">Media</option>
+      <option value="baja">Baja</option>
+    </select>
+    <select id="filterOrigin">
+      <option value="all">Todos orígenes</option>
+      <option value="reunion">Reunión</option>
+      <option value="email">Email</option>
+      <option value="stakeholder">Stakeholder</option>
+      <option value="documento">Documento</option>
+      <option value="auditoria">Auditoría</option>
+      <option value="legal">Legal/Regulatorio</option>
+      <option value="incidencia">Incidencia</option>
+    </select>
+    <button class="btn btn-primary" onclick="openNewRule()">+ Nueva regla</button>
+    <div class="dropdown">
+      <button class="btn btn-ghost" onclick="document.getElementById('exportMenu').classList.toggle('open')">Exportar ▾</button>
+      <div class="dropdown-menu" id="exportMenu">
+        <button onclick="exportJSON()">JSON</button>
+        <button onclick="exportCSV()">CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <div id="rulesTable"></div>
+  </div>
+</main>
+
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────
+const TAXONOMY = {
+  'validacion': { label:'Validación de datos', icon:'✓', children: {
+    'formato_factura': 'Formato de factura',
+    'campos_obligatorios': 'Campos obligatorios',
+    'integridad_ref': 'Integridad referencial',
+    'duplicados': 'Detección duplicados',
+    'formato_iban': 'Formato IBAN / SWIFT'
+  }},
+  'calculo': { label:'Cálculo', icon:'∑', children: {
+    'iva': 'IVA',
+    'irpf': 'IRPF',
+    'retenciones': 'Retenciones',
+    'conversion_moneda': 'Conversión moneda',
+    'prorrateo': 'Prorrateo',
+    'redondeo': 'Redondeo'
+  }},
+  'flujo': { label:'Flujo de trabajo', icon:'⇄', children: {
+    'aprobaciones': 'Circuitos aprobación',
+    'escalamientos': 'Escalamientos',
+    'segregacion_funciones': 'Segregación funciones',
+    'limites_aprobacion': 'Límites por importe'
+  }},
+  'notificacion': { label:'Notificaciones', icon:'🔔', children: {
+    'vencimientos': 'Avisos vencimiento',
+    'alertas': 'Alertas automáticas',
+    'recordatorios': 'Recordatorios'
+  }},
+  'integracion': { label:'Integración', icon:'🔗', children: {
+    'erp': 'ERP',
+    'banca': 'Banca',
+    'aeat': 'AEAT / SII',
+    'otros_sistemas': 'Otros sistemas'
+  }},
+  'seguridad': { label:'Seguridad y acceso', icon:'🔒', children: {
+    'roles': 'Roles',
+    'permisos': 'Permisos',
+    'auditoria': 'Registro auditoría',
+    'cifrado': 'Cifrado datos'
+  }},
+  'conciliacion': { label:'Conciliación', icon:'⇌', children: {
+    'bancaria': 'Conciliación bancaria',
+    'facturas_pagos': 'Facturas vs pagos',
+    'anticipos': 'Anticipos'
+  }},
+  'reporting': { label:'Reporting', icon:'📊', children: {
+    'informes': 'Informes',
+    'dashboards': 'Dashboards',
+    'exportacion': 'Exportación datos'
+  }}
+};
+
+const ORIGIN_TYPES = {
+  'reunion': { label:'Reunión', icon:'👥' },
+  'email': { label:'Email', icon:'✉️' },
+  'stakeholder': { label:'Stakeholder', icon:'💬' },
+  'documento': { label:'Documento', icon:'📄' },
+  'auditoria': { label:'Auditoría', icon:'🔍' },
+  'legal': { label:'Legal/Regulatorio', icon:'⚖️' },
+  'incidencia': { label:'Incidencia', icon:'🐛' }
+};
+
+const STATUS_ORDER = ['propuesta','en_analisis','aprobada','implementada','deprecada'];
+const PRIORITY_ORDER = ['critica','alta','media','baja'];
+
+// ── STORE ─────────────────────────────────────────────
+function loadRules() {
+  try { return JSON.parse(localStorage.getItem('ap_rules_taxonomy')||'[]') }
+  catch(e) { return [] }
+}
+function saveRules(rules) {
+  localStorage.setItem('ap_rules_taxonomy', JSON.stringify(rules));
+}
+let rules = loadRules();
+let activeCategory = 'all';
+let editingId = null;
+
+// ── HELPERS ───────────────────────────────────────────
+function genId() { return 'AP-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).substring(2,6).toUpperCase() }
+function today() { return new Date().toISOString().split('T')[0] }
+function fmtDate(d) { if(!d) return '-'; const dt=new Date(d); return dt.toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric'}) }
+function statusLabel(s) { const m={propuesta:'Propuesta','en_analisis':'En análisis',aprobada:'Aprobada',implementada:'Implementada',deprecada:'Deprecada'}; return m[s]||s }
+function priorityLabel(p) { const m={critica:'Crítica',alta:'Alta',media:'Media',baja:'Baja'}; return m[p]||p }
+
+// ── TAXONOMY TREE ─────────────────────────────────────
+function renderTree() {
+  const tree = document.getElementById('taxonomyTree');
+  let html = `<div class="tree-item ${activeCategory==='all'?'active':''}" data-cat="all" onclick="filterByCategory('all')">
+    <span class="icon">📋</span> Todas las reglas
+    <span class="count">${rules.length}</span>
+  </div>`;
+
+  for (const [key, cat] of Object.entries(TAXONOMY)) {
+    const count = rules.filter(r => r.category === key).length;
+    html += `<div class="tree-item tree-parent ${activeCategory===key?'active':''}" data-cat="${key}" onclick="filterByCategory('${key}')">
+      <span class="icon">${cat.icon}</span> ${cat.label}
+      <span class="count">${count}</span>
+    </div>`;
+    for (const [ckey, clabel] of Object.entries(cat.children)) {
+      const subcount = rules.filter(r => r.subcategory === ckey).length;
+      html += `<div class="tree-item tree-child ${activeCategory===ckey?'active':''}" data-cat="${ckey}" onclick="filterByCategory('${ckey}')">
+        ${clabel} <span class="count">${subcount}</span>
+      </div>`;
+    }
+  }
+  tree.innerHTML = html;
+}
+
+function filterByCategory(cat) {
+  activeCategory = cat;
+  renderTree();
+  renderTable();
+  updateStats();
+}
+
+// ── TABLE ─────────────────────────────────────────────
+function getFilteredRules() {
+  let filtered = [...rules];
+  const search = (document.getElementById('searchInput')?.value||'').toLowerCase();
+  const statusF = document.getElementById('filterStatus')?.value;
+  const priorityF = document.getElementById('filterPriority')?.value;
+  const originF = document.getElementById('filterOrigin')?.value;
+
+  if (activeCategory !== 'all') {
+    // Check if it's a parent or child category
+    const isParent = TAXONOMY[activeCategory];
+    if (isParent) {
+      filtered = filtered.filter(r => r.category === activeCategory);
+    } else {
+      filtered = filtered.filter(r => r.subcategory === activeCategory);
+    }
+  }
+  if (search) filtered = filtered.filter(r => r.title.toLowerCase().includes(search) || r.description.toLowerCase().includes(search) || r.id.toLowerCase().includes(search));
+  if (statusF !== 'all') filtered = filtered.filter(r => r.status === statusF);
+  if (priorityF !== 'all') filtered = filtered.filter(r => r.priority === priorityF);
+  if (originF !== 'all') filtered = filtered.filter(r => r.origin_type === originF);
+
+  filtered.sort((a,b) => new Date(b.updated||b.created) - new Date(a.updated||a.created));
+  return filtered;
+}
+
+function renderTable() {
+  const filtered = getFilteredRules();
+  const wrap = document.getElementById('rulesTable');
+
+  if (filtered.length === 0) {
+    wrap.innerHTML = `<div class="empty-state">
+      <div class="icon">📋</div>
+      <h3>No hay reglas aún</h3>
+      <p>Crea la primera regla de negocio para empezar a construir la taxonomía.</p>
+    </div>`;
+    return;
+  }
+
+  let html = `<table><thead><tr>
+    <th>ID</th><th>Regla</th><th>Categoría</th><th>Prioridad</th><th>Estado</th><th>Origen</th><th>Actualizada</th>
+  </tr></thead><tbody>`;
+
+  for (const r of filtered) {
+    const cat = TAXONOMY[r.category];
+    const catLabel = cat ? cat.label : r.category;
+    const subLabel = r.subcategory && cat?.children?.[r.subcategory] ? cat.children[r.subcategory] : (r.subcategory||'');
+    const origin = ORIGIN_TYPES[r.origin_type];
+    html += `<tr onclick="openRule('${r.id}')">
+      <td><span class="rule-id">${r.id}</span></td>
+      <td><span class="rule-title">${escHtml(r.title)}</span></td>
+      <td>${catLabel}${subLabel?' › '+subLabel:''}</td>
+      <td><span class="tag tag-${r.priority==='critica'?'crit':r.priority==='alta'?'high':r.priority==='media'?'med':'low'}">${priorityLabel(r.priority)}</span></td>
+      <td><span class="tag-status tag-${r.status}">${statusLabel(r.status)}</span></td>
+      <td><span class="origin-pill">${origin?.icon||''} ${origin?.label||r.origin_type}</span></td>
+      <td>${fmtDate(r.updated||r.created)}</td>
+    </tr>`;
+  }
+
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+function escHtml(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML }
+
+// ── STATS ─────────────────────────────────────────────
+function updateStats() {
+  document.getElementById('statTotal').textContent = rules.length;
+  document.getElementById('statPendientes').textContent = rules.filter(r=>r.status==='propuesta'||r.status==='en_analisis').length;
+  document.getElementById('statCriticas').textContent = rules.filter(r=>r.priority==='critica').length;
+  const origenes = new Set(rules.map(r=>r.origin_type));
+  document.getElementById('statOrigenes').textContent = origenes.size;
+}
+
+// ── MODAL ─────────────────────────────────────────────
+function openNewRule() {
+  editingId = null;
+  document.getElementById('modalContent').innerHTML = ruleFormHTML({});
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function openRule(id) {
+  const r = rules.find(r=>r.id===id);
+  if (!r) return;
+  document.getElementById('modalContent').innerHTML = ruleDetailHTML(r);
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function editRule(id) {
+  const r = rules.find(r=>r.id===id);
+  if (!r) return;
+  editingId = id;
+  document.getElementById('modalContent').innerHTML = ruleFormHTML(r);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  editingId = null;
+}
+
+function ruleFormHTML(r) {
+  return `
+    <h2>${r.id ? 'Editar regla' : 'Nueva regla de negocio'}</h2>
+    <form onsubmit="saveRule(event)">
+      <div class="form-group">
+        <label>Título de la regla *</label>
+        <input type="text" name="title" value="${escHtml(r.title||'')}" required placeholder="Ej: Validar formato IBAN en facturas de proveedor"/>
+      </div>
+      <div class="form-group">
+        <label>Descripción detallada *</label>
+        <textarea name="description" required placeholder="Describe qué debe hacer la regla, cuándo se aplica, excepciones...">${escHtml(r.description||'')}</textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Categoría principal</label>
+          <select name="category">${Object.entries(TAXONOMY).map(([k,v])=>`<option value="${k}" ${r.category===k?'selected':''}>${v.icon} ${v.label}</option>`).join('')}</select>
+        </div>
+        <div class="form-group">
+          <label>Subcategoría</label>
+          <select name="subcategory">
+            <option value="">-- Sin subcategoría --</option>
+            ${Object.entries(TAXONOMY).flatMap(([k,v])=>Object.entries(v.children).map(([ck,cl])=>`<option value="${ck}" ${r.subcategory===ck?'selected':''} data-parent="${k}">${cl}</option>`)).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Prioridad</label>
+          <select name="priority">${PRIORITY_ORDER.map(p=>`<option value="${p}" ${r.priority===p?'selected':''}>${priorityLabel(p)}</option>`).join('')}</select>
+        </div>
+        <div class="form-group">
+          <label>Estado</label>
+          <select name="status">${STATUS_ORDER.map(s=>`<option value="${s}" ${r.status===s?'selected':''}>${statusLabel(s)}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Tipo de origen</label>
+          <select name="origin_type">${Object.entries(ORIGIN_TYPES).map(([k,v])=>`<option value="${k}" ${r.origin_type===k?'selected':''}>${v.icon} ${v.label}</option>`).join('')}</select>
+        </div>
+        <div class="form-group">
+          <label>Fecha origen</label>
+          <input type="date" name="origin_date" value="${r.origin_date||''}"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Detalle del origen (persona, reunión, documento, contexto)</label>
+        <textarea name="origin_detail" placeholder="Ej: Reunión 15-may con Olga · Acta punto 3.2 · Email de Carlos 22-abr">${escHtml(r.origin_detail||'')}</textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Referencia (URL, doc ID, acta)</label>
+          <input type="text" name="origin_ref" value="${escHtml(r.origin_ref||'')}" placeholder="Ej: https://docs.google.com/... / ACTA-2026-05-15"/>
+        </div>
+        <div class="form-group">
+          <label>Asignado a</label>
+          <input type="text" name="assigned_to" value="${escHtml(r.assigned_to||'')}" placeholder="Persona responsable"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Tags (separados por comas)</label>
+        <input type="text" name="tags" value="${(r.tags||[]).join(', ')}" placeholder="Ej: urgente, compliance, q3"/>
+      </div>
+      <div class="form-group">
+        <label>Notas de implementación</label>
+        <textarea name="impl_notes" placeholder="Detalles técnicos, dependencias, consideraciones...">${escHtml(r.impl_notes||'')}</textarea>
+      </div>
+      <div class="modal-actions">
+        ${r.id ? `<button type="button" class="btn btn-ghost" style="color:var(--red);border-color:rgba(239,68,68,.3)" onclick="deleteRule('${r.id}')">Eliminar</button>` : ''}
+        <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">${r.id ? 'Guardar cambios' : 'Crear regla'}</button>
+      </div>
+    </form>
+  `;
+}
+
+function ruleDetailHTML(r) {
+  const cat = TAXONOMY[r.category];
+  const origin = ORIGIN_TYPES[r.origin_type];
+  return `
+    <div class="rule-detail">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px">
+        <div>
+          <h2>${escHtml(r.title)}</h2>
+          <span class="rule-id" style="font-size:13px">${r.id}</span>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary btn-sm" onclick="editRule('${r.id}')">Editar</button>
+          <button class="btn btn-ghost btn-sm" onclick="deleteRule('${r.id}')">Eliminar</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h4>Descripción</h4>
+        <p>${escHtml(r.description||'—')}</p>
+      </div>
+
+      <div class="section meta-row">
+        <div class="meta-item"><strong>Categoría</strong>${cat?.icon||''} ${cat?.label||r.category}${r.subcategory&&cat?.children?.[r.subcategory]?' › '+cat.children[r.subcategory]:''}</div>
+        <div class="meta-item"><strong>Prioridad</strong><span class="tag tag-${r.priority==='critica'?'crit':r.priority==='alta'?'high':r.priority==='media'?'med':'low'}">${priorityLabel(r.priority)}</span></div>
+        <div class="meta-item"><strong>Estado</strong><span class="tag-status tag-${r.status}">${statusLabel(r.status)}</span></div>
+        <div class="meta-item"><strong>Asignado</strong>${r.assigned_to||'—'}</div>
+      </div>
+
+      <div class="section">
+        <h4>Trazabilidad · Origen</h4>
+        <div class="meta-row">
+          <div class="meta-item"><strong>Tipo</strong>${origin?.icon||''} ${origin?.label||r.origin_type}</div>
+          <div class="meta-item"><strong>Fecha</strong>${r.origin_date ? fmtDate(r.origin_date) : '—'}</div>
+          <div class="meta-item"><strong>Referencia</strong>${r.origin_ref ? `<a href="${r.origin_ref}" target="_blank" style="color:var(--accent)">Enlace</a>` : '—'}</div>
+        </div>
+        ${r.origin_detail ? `<p style="margin-top:8px"><strong>Detalle:</strong> ${escHtml(r.origin_detail)}</p>` : ''}
+      </div>
+
+      ${r.impl_notes ? `<div class="section"><h4>Notas de implementación</h4><p>${escHtml(r.impl_notes)}</p></div>` : ''}
+      ${r.tags?.length ? `<div class="section"><h4>Tags</h4>${r.tags.map(t=>`<span class="tag" style="background:var(--surface3);color:var(--text2);margin-right:4px">${escHtml(t)}</span>`).join('')}</div>` : ''}
+
+      <div class="section meta-row" style="color:var(--text3);font-size:11px">
+        <div>Creada: ${fmtDate(r.created)}</div>
+        <div>Actualizada: ${fmtDate(r.updated||r.created)}</div>
+      </div>
+    </div>
+  `;
+}
+
+// ── CRUD ──────────────────────────────────────────────
+function saveRule(e) {
+  e.preventDefault();
+  const form = e.target;
+  const data = {
+    id: editingId || genId(),
+    title: form.title.value.trim(),
+    description: form.description.value.trim(),
+    category: form.category.value,
+    subcategory: form.subcategory.value || null,
+    priority: form.priority.value,
+    status: form.status.value,
+    origin_type: form.origin_type.value,
+    origin_date: form.origin_date.value || null,
+    origin_detail: form.origin_detail.value.trim() || null,
+    origin_ref: form.origin_ref.value.trim() || null,
+    assigned_to: form.assigned_to.value.trim() || null,
+    tags: form.tags.value.split(',').map(t=>t.trim()).filter(Boolean),
+    impl_notes: form.impl_notes.value.trim() || null,
+    created: editingId ? rules.find(r=>r.id===editingId)?.created : today(),
+    updated: today()
+  };
+
+  if (editingId) {
+    const idx = rules.findIndex(r=>r.id===editingId);
+    if (idx>=0) rules[idx] = data;
+  } else {
+    rules.push(data);
+  }
+
+  saveRules(rules);
+  closeModal();
+  renderTree();
+  renderTable();
+  updateStats();
+  showToast(editingId ? 'Regla actualizada' : 'Regla creada');
+}
+
+function deleteRule(id) {
+  if (!confirm('¿Eliminar esta regla? Esta acción no se puede deshacer.')) return;
+  rules = rules.filter(r=>r.id!==id);
+  saveRules(rules);
+  closeModal();
+  renderTree();
+  renderTable();
+  updateStats();
+  showToast('Regla eliminada');
+}
+
+// ── EXPORT ────────────────────────────────────────────
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(rules, null, 2)], {type:'application/json'});
+  downloadBlob(blob, 'ap-rules-taxonomy.json');
+  document.getElementById('exportMenu').classList.remove('open');
+}
+
+function exportCSV() {
+  const headers = ['ID','Título','Descripción','Categoría','Subcategoría','Prioridad','Estado','Origen Tipo','Origen Fecha','Origen Detalle','Origen Ref','Asignado','Tags','Notas Implementación','Creada','Actualizada'];
+  const rows = rules.map(r=>[
+    r.id, r.title, r.description, r.category, r.subcategory||'', r.priority, r.status,
+    r.origin_type, r.origin_date||'', r.origin_detail||'', r.origin_ref||'',
+    r.assigned_to||'', (r.tags||[]).join(';'), r.impl_notes||'', r.created, r.updated||''
+  ].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','));
+  const blob = new Blob(['\uFEFF'+headers.join(',')+'\n'+rows.join('\n')], {type:'text/csv;charset=utf-8'});
+  downloadBlob(blob, 'ap-rules-taxonomy.csv');
+  document.getElementById('exportMenu').classList.remove('open');
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── TOAST ─────────────────────────────────────────────
+function showToast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2500);
+}
+
+// ── SEARCH / FILTER BINDINGS ──────────────────────────
+['searchInput','filterStatus','filterPriority','filterOrigin'].forEach(id=>{
+  const el = document.getElementById(id);
+  if (el) el.addEventListener(id==='searchInput'?'input':'change', renderTable);
+});
+
+// ── KEYBOARD SHORTCUTS ────────────────────────────────
+document.addEventListener('keydown', e=>{
+  if ((e.metaKey||e.ctrlKey) && e.key==='k') {
+    e.preventDefault();
+    document.getElementById('searchInput')?.focus();
+  }
+  if ((e.metaKey||e.ctrlKey) && e.key==='n') {
+    e.preventDefault();
+    openNewRule();
+  }
+  if (e.key==='Escape') closeModal();
+});
+
+// ── INIT ──────────────────────────────────────────────
+renderTree();
+renderTable();
+updateStats();
+</script>
+</body>
+</html>
